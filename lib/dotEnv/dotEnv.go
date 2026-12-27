@@ -9,31 +9,31 @@ import (
 )
 
 func Load() error {
-	// Get executable directory
+	// Resolve local defaults from the current Go module only.
 	dir, err := os.Getwd()
 	if err != nil {
 		return fmt.Errorf("error getting working directory: %w", err)
 	}
 
-	// Find root directory (where .env file is)
-	rootDir := dir
 	for {
-		if _, err := os.Stat(filepath.Join(rootDir, ".env")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			break
+		} else if !os.IsNotExist(err) {
+			return err
 		}
-		parentDir := filepath.Dir(rootDir)
-		if parentDir == rootDir {
-			// .env file not found, but that's ok - return without error
+		parent := filepath.Dir(dir)
+		if parent == dir {
 			return nil
 		}
-		rootDir = parentDir
+		dir = parent
 	}
 
-	// Open .env file from root directory
-	file, err := os.Open(filepath.Join(rootDir, ".env"))
-	if err != nil {
-		// Failed to open .env file, but that's ok - return without error
+	file, err := os.Open(filepath.Join(dir, ".env"))
+	if os.IsNotExist(err) {
 		return nil
+	}
+	if err != nil {
+		return err
 	}
 	defer file.Close()
 
@@ -62,7 +62,10 @@ func Load() error {
 		// Remove quotes if present
 		value = strings.Trim(value, `"'`)
 
-		// Set environment variable
+		// An explicit value, including an empty one, takes precedence.
+		if _, set := os.LookupEnv(key); set {
+			continue
+		}
 		err := os.Setenv(key, value)
 		if err != nil {
 			return fmt.Errorf("error setting environment variable %s: %w", key, err)
