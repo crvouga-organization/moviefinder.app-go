@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"movieFinder/app/appDB"
 	"movieFinder/app/entityDB"
 	"movieFinder/lib/tmdbAPI"
 	"testing"
@@ -47,37 +48,40 @@ func TestNew(t *testing.T) {
 }
 
 func TestStart(t *testing.T) {
-	// Setup test dependencies
-	logger := slog.Default()
-	db := &sql.DB{}
-	upsertEntity := &entityDB.UpsertEntity{}
-	tmdbClient := &tmdbAPI.Client{}
-
-	worker := New(logger, db, upsertEntity, tmdbClient)
-
-	// Start the worker
-	done := worker.Start(context.Background())
-
-	// Verify done channel is created
+	pg := appDB.New(slog.Default())
+	t.Cleanup(func() { pg.DB.Close() })
+	worker := New(slog.Default(), pg.DB, &entityDB.UpsertEntity{}, &tmdbAPI.Client{})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := worker.Start(ctx)
 	if done == nil {
-		t.Error("Expected done channel to not be nil")
+		t.Fatal("Expected a completion channel")
 	}
-
-	// Wait for the worker to complete
-	<-done
+	select {
+	case <-done:
+		t.Fatal("Worker exited before cancellation")
+	case <-time.After(100 * time.Millisecond):
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("Worker did not respond to parent cancellation")
+	}
 }
 
 func TestStop(t *testing.T) {
 	// Setup test dependencies
 	logger := slog.Default()
-	db := &sql.DB{}
+	db := appDB.New(logger).DB
+	t.Cleanup(func() { db.Close() })
 	upsertEntity := &entityDB.UpsertEntity{}
 	tmdbClient := &tmdbAPI.Client{}
 
 	worker := New(logger, db, upsertEntity, tmdbClient)
 
 	// Start the worker
-	done := worker.Start(context.Background())
+	done := worker.Start(t.Context())
 
 	// Stop the worker
 	worker.Stop()

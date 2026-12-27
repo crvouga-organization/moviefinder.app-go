@@ -63,7 +63,11 @@ func (l *Worker) waitForMediaView(ctx context.Context) error {
 			}
 
 			l.logger.Info("Waiting for media_denormalized_v view to be created...")
-			time.Sleep(5 * time.Second)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(5 * time.Second):
+			}
 		}
 	}
 }

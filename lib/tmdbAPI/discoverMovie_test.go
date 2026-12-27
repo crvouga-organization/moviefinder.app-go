@@ -5,7 +5,7 @@ import (
 )
 
 func TestDiscoverMovie(t *testing.T) {
-	f := NewFixture()
+	f := NewFixture(t)
 
 	params := DiscoverMovieParams{
 		Page:         1,
