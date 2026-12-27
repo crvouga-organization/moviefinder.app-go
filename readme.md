@@ -2,7 +2,10 @@
 
 Supply `DATABASE_URL` for a dedicated PostgreSQL database and
 `TMDB_API_READ_ACCESS_TOKEN` through the project environment. Keep credentials
-outside version control and the Docker build context. Use `make local-up` for
+outside version control and the Docker build context. Local development can
+read defaults from the module root’s ignored `.env`. Explicit environment
+settings take precedence, including empty values.
+Use `make local-up` for
 the disposable database in `db/docker-compose.yml`. Confirm the target before
 applying migrations with `make db-up`.
 
