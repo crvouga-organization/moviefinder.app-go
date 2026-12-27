@@ -5,7 +5,7 @@ import (
 )
 
 func TestConfiguration(t *testing.T) {
-	f := NewFixture()
+	f := NewFixture(t)
 
 	response, err := f.tmdbAPI.Configuration()
 	if err != nil {

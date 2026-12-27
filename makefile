@@ -31,7 +31,7 @@ export DBMATE_NO_DUMP_SCHEMA := true
 
 define run_dbmate
 	@set -e; \
-	test -n "$$DATABASE_URL" || { echo "DATABASE_URL required (e.g. vault run -- make db-up)" >&2; exit 1; }; \
+	test -n "$$DATABASE_URL" || { echo "DATABASE_URL must point to this project’s PostgreSQL database" >&2; exit 1; }; \
 	DB_URL=$$(DATABASE_URL="$$DATABASE_URL" go run ./scripts/dbmate-database-url); \
 	mkdir -p db && DATABASE_URL="$$DB_URL" ./dbmate $(DBMATE_FLAGS) $(1)
 endef
